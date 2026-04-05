@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: batch-ml-training
+  annotations:
+    # Set custom carbon intensity threshold (gCO2eq/kWh) to allow deploying to a cleaner region or delaying execution
+    compute-gardener-scheduler.kubernetes.io/carbon-intensity-threshold: "150.0"
+spec:
+  # Opts in for the carbon-aware scheduler plugin
+  schedulerName: compute-gardener-scheduler
+  containers:
+  - name: training-job
+    image: ml-model:v1
+    resources:
+      limits:
+        memory: "16Gi"
+        cpu: "4"
+      requests:
+        memory: "4Gi"
+        cpu: "1"

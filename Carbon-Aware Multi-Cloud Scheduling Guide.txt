@@ -1,0 +1,304 @@
+﻿Carbon-Aware Multi-Cloud Task Scheduling: An Integrated Framework for Sustainable Resource Optimization and Implementation
+The rapid proliferation of cloud computing and High-Performance Computing (HPC) has fundamentally altered the global energy landscape, with data centers emerging as some of the most intensive electricity consumers in the modern industrial sector.1 In 2021, global data center energy consumption reached approximately 200 Terawatt-hours (TWh), representing nearly 1% of the total global demand for electricity.2 Projections suggest that this demand could escalate to nearly 3,000 TWh by 2030, driven by the intensive training and deployment of large language models and other compute-intensive workloads.1 Historically, the industry has prioritized energy efficiency through metrics like Power Usage Effectiveness (PUE), which measures the ratio of total facility power to IT equipment power.4 However, energy efficiency alone is insufficient to address the climate impact of cloud operations because it treats all electricity as having an equal environmental cost, disregarding the significant spatial and temporal fluctuations in grid carbon intensity.2
+Carbon-aware scheduling represents a revolutionary paradigm shift in enterprise infrastructure management, moving beyond simple energy reduction toward the intelligent alignment of computational workloads with the availability of renewable energy.5 This approach exploits the elasticity and flexibility of modern cloud-native systems, allowing tasks to be shifted across time (temporal shifting) or geographical regions (spatial shifting) to utilize cleaner electricity.5 The following comprehensive report details the theoretical foundations, algorithmic frameworks, and a step-by-step implementation guide for a multi-cloud carbon-aware task scheduler designed to minimize the greenhouse gas (GHG) footprint of data center operations while maintaining high performance and adherence to service-level agreements (SLAs).2
+Theoretical Foundations and Mathematical Modeling
+The central challenge in carbon-aware scheduling is the formulation of a multi-objective optimization problem that balances three often-conflicting goals: minimizing carbon emissions, reducing operational costs, and optimizing system performance (typically measured by makespan or latency).9 A robust mathematical model is essential for a scheduler to make informed decisions across heterogeneous multi-cloud environments.9
+Formal Model of Carbon-Aware Optimization
+At its core, the carbon-aware scheduling problem seeks to solve a constrained optimization problem. The general model for minimizing total carbon emissions for a set of jobs    over a set of resources    is defined by integrating the energy demand against the time-varying carbon intensity of the grid 5:
+  
+
+In this formulation,    represents the energy demand of job   , and    denotes the carbon intensity of region    at time   .5 The variables    and    represent the scheduled start and completion times, respectively.5 This basic model can be extended into a more granular Mixed-Integer Linear Programming (MILP) framework to account for server states, migration costs, and hard deadlines.9
+A comprehensive MILP model defines several key parameters and variables to capture the dynamics of a multi-cloud system 9:
+Parameter/Variable
+	Description
+	Unit/Type
+	  
+
+	Set of jobs or workloads, indexed by   
+	Set
+	  
+
+	Set of servers, sites, or clusters, indexed by   
+	Set
+	  
+
+	Set of discrete time slots, indexed by   
+	Set
+	  
+
+	Processing requirement of job   
+	CPU-hours
+	  
+
+	Effective compute capacity of server    per slot
+	CPU-units
+	  
+
+	Electricity price for server    at time   
+	$/kWh
+	  
+
+	Grid carbon intensity for server    at time   
+	kgCO2/kWh
+	  
+
+	Power usage effectiveness at server    and time   
+	Dimensionless
+	  
+
+	Idle and peak IT power of server   
+	kW
+	  
+
+	Fraction of    allocated to job    at time   
+	
+
+	  
+
+	Binary indicator: server    is ON at time   
+	{0,1}
+	  
+
+	Binary indicator: job    migrates at time   
+	{0,1}
+	Table 1: Mathematical components of a dynamic carbon-aware scheduling framework.9
+The objective function in a multi-objective scenario often employs the   -constraint method or weighted sums to balance operational cost and carbon emissions.9 A common approach is to minimize a composite environmental cost function    12:
+  
+
+Where   ,   , and    represent total energy consumption, total carbon emissions, and total task delay, respectively, with    serving as prioritization weights.12
+Power Consumption and Carbon Emission Calculus
+To calculate emissions accurately, the scheduler must translate resource utilization into energy metrics.4 The power consumption of a server    is typically modeled as a linear function of its CPU utilization 4:
+  
+
+The actual carbon emission    is the product of the total power draw, the facility's PUE, and the regional grid's marginal carbon intensity    4:
+  
+
+This calculation accounts for the "infrastructure overhead" such as cooling and lighting, ensuring that the total environmental footprint of the workload is captured.14 For serverless functions or containerized tasks where direct CPU metrics may be unavailable, empirical ratios are used, such as estimating one vCPU for every 1,792 MB of memory allocated to a function.4
+Carbon Intensity Data Infrastructure
+The effectiveness of a carbon-aware scheduler depends entirely on its access to high-fidelity, real-time grid data.7 Without accurate signals regarding the energy mix—specifically the balance between fossil-based generation and renewable sources like wind and solar—the scheduler cannot identify optimal windows for workload execution.2
+Grid Emissions APIs and Providers
+Several organizations provide programmatic access to grid emissions data, enabling automated scheduling logic to fetch real-time and forecasted carbon intensity signals.7
+
+
+Service Provider
+	Primary Signal
+	Data Resolution
+	Key Features
+	WattTime
+	Marginal Operating Emissions Rate (MOER)
+	Real-time & Forecast
+	Focuses on the "marginal" plant that responds to load changes.16
+	Electricity Maps
+	Carbon Intensity (gCO2eq/kWh)
+	Hourly Granularity
+	Covers 50+ countries with 72h forecasts and LCA factors.7
+	Carbon Aware SDK
+	Standardized Carbon Score
+	WebAPI / CLI
+	Open-source toolset by Green Software Foundation to abstract multiple providers.8
+	UK National Grid ESO
+	Regional Intensity
+	30-minute intervals
+	Specific to the UK regions with historical and forecast data.18
+	Table 2: Comparison of carbon intensity data providers for cloud scheduling.7
+The distinction between "average" and "marginal" emissions is critical for scheduling.8 While average intensity reflects the overall carbon footprint of a grid, marginal intensity (MOER) identifies the specific carbon impact of adding or removing one unit of load at a particular time.17 For scheduling tasks that can be shifted, optimizing for the MOER provides a more accurate measure of the actual emissions avoided.17
+Forecasting and Predictive Modeling
+Static scheduling, which distributes tasks without considering real-time energy mix diversity, cannot exploit the temporal variability of renewable resources.2 Dynamic scheduling requires predictive models to forecast carbon intensities across the grid.2 Advanced frameworks combine ensemble forecasting modules—using Long Short-Term Memory (LSTM) networks and gradient boosting regression—to estimate short-term grid carbon intensity.9 These models are retrained on recent data to reflect structural changes in the grid, such as the retirement of old coal plants or the addition of new wind farms, which measurement has shown can capture 3.1% more emissions-reduction potential than prior static models.16
+Algorithmic Frameworks for Task Orchestration
+Task scheduling in a dynamic cloud environment is an NP-hard problem, meaning that finding the absolute optimal solution becomes computationally prohibitive as the number of tasks and resources grows.1 To address this, researchers utilize heuristic, metaheuristic, and reinforcement learning approaches.20
+Metaheuristic Optimization Algorithms
+Metaheuristics are population-based algorithms inspired by natural phenomena, capable of exploring complex search spaces to find near-optimal solutions across multiple conflicting objectives.21
+* Genetic Algorithms (GA): These model schedules as "chromosomes" where each "gene" represents a task's assignment to a specific core or VM.20 Through selection, crossover (swapping genes between parents), and mutation (randomly changing a gene), the population evolves toward more efficient configurations.21
+* Particle Swarm Optimization (PSO): PSO mimics the social behavior of flocking birds.21 Each "particle" (potential schedule) moves through the search space, guided by its own best-known position and the global best-known position of the entire swarm, leading to fast convergence.20
+* Hybrid GA-PSO-Min: Synergistic approaches, such as GA-PSO-Min, combine the global search capabilities of GA with the fast convergence of PSO, often initializing the population with a "Min-Min" heuristic solution to improve starting performance.22 Hybrid models have demonstrated improvements in execution time of over 85% compared to standalone GA implementations.21
+* Nature-Inspired Variations: Other models include Grey Wolf Optimization (GWO), Crow Search Algorithm (CSA), and Squirrel Search Algorithm (SSA), which are used in edge-fog-cloud continuums to balance makespan and energy.10
+Reinforcement Learning and Deep Q-Networks (DQN)
+Reinforcement learning (RL) is particularly suited for situations that are uncertain and constantly changing, such as data center workloads and fluctuating carbon signals.1 An RL agent learns optimal scheduling rules through trial-and-error interactions with the environment.11
+* CARBON-DQN: This specific algorithm combines a Deep Q-Network (DQN) with agglomerative clustering of virtual machines (VMs).1 The DQN agent selects placement actions for VM clusters based on the current "state" of the data center, which includes regional carbon intensity, server utilization, and SLA constraints.1
+* Adaptive Learning: Unlike traditional heuristic-based methods, RL-based schedulers like RL-MOTS (Multi-Objective Task Scheduling) adjust the balance between energy, cost, and Quality of Service (QoS) criteria in real-time based on system feedback.11
+Step-by-Step Implementation Methodology
+The following method outlines the process for building a working model of a Carbon-Aware Multi-Cloud Task Scheduler, suitable for academic demonstration or industrial prototyping.
+Step 1: Integrated Infrastructure Architecture
+The proposed system adopts a multi-layer control plane architecture to elevate sustainability to a primary decision input.6
+1. Management Cluster (Consumer): Houses the central orchestrator, custom scheduler, and metrics server.27
+2. Provider Clusters (Multi-Cloud): Geographically distributed Kubernetes clusters (e.g., across AWS, Azure, GCP regions) that act as execution nodes.27
+3. Cross-Cluster Networking: Tools like Liqo establish a unidirectional peering relationship, allowing the management cluster to offload pods to remote clusters as if they were local virtual nodes.27
+Step 2: Data Acquisition and Environmental Monitoring
+The system must continuously fetch carbon intensity data and renewable availability (RA) metrics.12
+
+
+Python
+
+
+
+
+# Pseudo-code for Carbon Signal Ingestion
+def fetch_carbon_intensity(region_id):
+   # Integration with a data provider like Electricity Maps or WattTime
+   api_endpoint = f"https://api.carbon-data.org/v1/intensity?region={region_id}"
+   response = requests.get(api_endpoint, headers={"Authorization": f"Bearer {API_TOKEN}"})
+   return response.json()['carbon_intensity'] # units: gCO2eq/kWh
+
+def calculate_normalized_score(intensity, max_intensity):
+   # Normalized score: 1.0 (cleanest) to 0.0 (dirtiest)
+   return 1.0 - (intensity / max_intensity)
+
+This module should cache results for short intervals (e.g., 5 minutes) to avoid rate-limiting from external APIs while maintaining responsiveness to grid shifts.12
+Step 3: Simulation and Modeling (CloudSim Plus)
+Before deploying to a live cloud, use the CloudSim Plus framework to validate the scheduling policy.30 CloudSim Plus is a modern, object-oriented Java framework that supports inter-datacenter VM migrations and joint power-aware simulations.31
+1. Initialize Components: Create Datacenter, Host, and Vm objects.
+2. Extend VmAllocationPolicy: Implement a custom CarbonAwareAllocationPolicy that overrides the findHostForVm method.33
+
+
+Java
+
+
+
+
+// CloudSim Plus Custom Policy Example
+public class GreenAllocationPolicy extends VmAllocationPolicyAbstract {
+   @Override
+   public Optional<Host> findHostForVm(Vm vm) {
+       // Query the metrics server for the greenest datacenter
+       Datacenter greenestDC = metricsServer.getGreenestDatacenter();
+       return greenestDC.getHostList().stream()
+          .filter(host -> host.isSuitableForVm(vm))
+          .findFirst();
+   }
+}
+
+This simulation environment allows for testing the trade-offs between energy consumption, carbon reduction, and SLA violations over a simulated 24-hour period.30
+Step 4: Implementing Scheduling Decisions
+The scheduler logic evaluates potential nodes based on a "Carbon Intensity Threshold" (CIT).12 For delay-tolerant tasks, if the current intensity exceeds the threshold, the task is paused or deferred until a cleaner window is identified.29
+For spatial shifting, the scheduler uses a weighted ranking system 6:
+1. Filter: Eliminate nodes that lack sufficient CPU/Memory or do not meet hardware affinity rules.3
+2. Score: Assign a score to each viable node based on the real-time carbon intensity of its region.27
+3. Bind: Assign the pod/task to the node with the highest carbon-efficiency score.27
+Step 5: Real-world Orchestration with Kubernetes
+In a production environment, this is implemented as a custom scheduler plugin using the Kubernetes Scheduler Framework.3 Workload creators can opt-in to carbon-aware scheduling via pod annotations.29
+
+
+YAML
+
+
+
+
+# Pod Specification for Carbon-Aware Scheduling
+apiVersion: v1
+kind: Pod
+metadata:
+ name: batch-ml-training
+ annotations:
+   # Set custom carbon intensity threshold (gCO2eq/kWh)
+   compute-gardener-scheduler.kubernetes.io/carbon-intensity-threshold: "150.0"
+spec:
+ schedulerName: compute-gardener-scheduler
+ containers:
+ - name: training-job
+   image: ml-model:v1
+
+The custom scheduler implements the PreFilter (to check annotations) and Filter (to compare real-time intensity against the threshold) extension points.29 If the API determining carbon intensity is unreachable, the scheduler can default to allowing the pod to proceed to maintain system availability.29
+Step 6: Dynamic Workload Migration
+When the carbon intensity of the current datacenter spikes—for example, due to a sudden drop in wind power—the system should trigger a migration to a cleaner region.9
+
+
+Phase
+	Action
+	Mechanism
+	Detection
+	Monitor RES_margin (Renewable Energy Margin)
+	  
+.13
+	Target Selection
+	Sort available DCs by distance and carbon score
+	Select the nearest DC with   .36
+	Execution
+	Migrate VM or Container state
+	Utilize inter-datacenter migration features (#361 in CloudSim Plus).31
+	Table 3: Workflow for carbon-aware workload migration.13
+This dynamic approach ensures that even long-running tasks remain carbon-efficient throughout their entire lifecycle.9
+Performance Metrics and Validation Results
+To prove the efficacy of the carbon-aware model, the implementation must be measured against traditional scheduling baselines.9
+Evaluation Metrics
+Success is measured through a combination of environmental and operational KPIs.9
+* Carbon Reduction: Percentage decrease in    emissions compared to static allocation plans.30
+* Makespan Improvement: Reduction in the total time required to complete a batch of tasks.10
+* Energy Efficiency: Total kWh consumed per functional unit of work.10
+* SLA Compliance: Monitoring the number of tasks that missed deadlines or suffered from high latency during migration.9
+Summary of Experimental Findings
+Research has shown that integrated green cloud frameworks can achieve significant environmental improvements without major performance degradation.9
+
+
+Framework / Algorithm
+	Carbon Reduction
+	Energy Saving
+	Performance Impact
+	Dynamic Carbon-Aware (MILP)
+	~25%
+	7-10% (Cost)
+	< 3% degradation.9
+	Green Cloud Framework (Simulation)
+	52%
+	36.6%
+	8.1% SLA Violation.30
+	Hybrid GA-PSO (Fog Computing)
+	20%
+	18%
+	23% Makespan improvement.10
+	RL-MOTS (Reinforcement Learning)
+	-
+	27%
+	18% Cost efficiency.11
+	Table 4: Performance improvements recorded in state-of-the-art carbon-aware research.9
+These results confirm that operational excellence and environmental optimization are not mutually exclusive, provided that intelligent policy configurations and adaptive algorithms are employed.6
+Advanced Considerations and Future Trends
+As the field matures, several advanced topics are emerging as critical for long-term sustainability in multi-cloud environments.3
+Spot Instances and Volatility Management
+Cloud providers offer spot instances at deep discounts, which are preemptible VMs reclaimed when capacity is needed.20 Integrating carbon awareness with spot instance management allows organizations to run non-critical workloads in a highly cost-efficient and carbon-efficient manner.20 Advanced simulation extensions for CloudSim Plus now support modeling the full spot instance lifecycle, including interruption, hibernation, and dynamic reprovisioning.20
+Inter-Datacenter Data Transfer Carbon
+A significant portion of cloud emissions results from data transfers between datacenters.37 Frameworks like LinTS treat data transfer as a linear programming problem, ensuring that the environmental cost of moving data does not outweigh the carbon savings gained from running the task in a greener region.37 This involves modeling the linear relationship between network throughput and CPU power demand on network hardware.37
+Embodied Carbon and Lifecycle Assessment
+While operational emissions (from energy use) are the primary focus of scheduling, embodied emissions (from manufacturing and hardware disposal) also contribute to the footprint.4 Modern sustainability tools like Cloud Carbon Footprint integrate embodied carbon calculations into their dashboards, allocating a fraction of a server's total lifetime emissions to specific workloads based on vCPU utilization.4 This "Software Carbon Intensity" (SCI) specification provides a more holistic view of the ecological impact of digital services.8
+Conclusion
+The implementation of a carbon-aware multi-cloud task scheduler represents a pivotal step toward sustainable digital transformation.2 By moving beyond simple energy efficiency and embracing the spatiotemporal variability of grid carbon intensity, organizations can reduce their environmental impact by as much as 50% while potentially reducing costs and optimizing resource utilization.6 The step-by-step methodology provided—from robust grid data ingestion and metaheuristic algorithm design to real-world Kubernetes orchestration—offers a concrete path for building a working model that treats sustainability as a first-class citizen in cloud operations.6 As the industry moves toward 2030, the ability to balance environmental responsibility with operational performance will define the competitive landscape of responsible cloud computing.38
+Works cited
+   1. Carbon-Aware, Energy-Efficient, and SLA-Compliant Virtual Machine Placement in Cloud Data Centers Using Deep Q-Networks and Agglomerative Clustering - MDPI, accessed April 5, 2026, https://www.mdpi.com/2073-431X/14/7/280
+   2. Green HPC: Carbon-Aware Scheduling in Cloud Data Centers - International Journal of Emerging Research in Engineering and Technology, accessed April 5, 2026, https://ijeret.org/index.php/ijeret/article/download/272/259
+   3. A Survey on Task Scheduling in Carbon-Aware Container Orchestration - arXiv, accessed April 5, 2026, https://arxiv.org/html/2508.05949v1
+   4. Methodology | Cloud Carbon Footprint, accessed April 5, 2026, https://www.cloudcarbonfootprint.org/docs/methodology/
+   5. Carbon-Aware Scheduling - Emergent Mind, accessed April 5, 2026, https://www.emergentmind.com/topics/carbon-aware-scheduling
+   6. Carbon-Aware Cloud Architecture: Dynamic Multi-Cloud Scheduling for Sustainable Computing | Journal of Computer Science and Technology Studies - Al-Kindi Center for Research and Development, accessed April 5, 2026, https://al-kindipublisher.com/index.php/jcsts/article/view/11208
+   7. Electricity data for data centers and IT infrastructure. - Electricity Maps, accessed April 5, 2026, https://www.electricitymaps.com/solutions/data-centers-and-enterprises
+   8. Green-Software-Foundation/carbon-aware-sdk - GitHub, accessed April 5, 2026, https://github.com/Green-Software-Foundation/carbon-aware-sdk
+   9. (PDF) Carbon‐Aware Scheduling in Cloud Computing Operations: A Multi‐Objective Optimisation Approach - ResearchGate, accessed April 5, 2026, https://www.researchgate.net/publication/399769045_Carbon-Aware_Scheduling_in_Cloud_Computing_Operations_A_Multi-Objective_Optimisation_Approach
+   10. A Carbon-Aware Task Offloading Framework for Sustainable Fog Computing, accessed April 5, 2026, https://www.computer.org/csdl/proceedings-article/hpcc/2025/687400b077/2bgg25cLPxe
+   11. Dynamic multi objective task scheduling in cloud computing using reinforcement learning for energy and cost optimization - PMC, accessed April 5, 2026, https://pmc.ncbi.nlm.nih.gov/articles/PMC12749791/
+   12. A Carbon-Aware Scheduling Algorithm for Enhancing Energy Efficiency in Edge-Fog Computing System - IJSAT, accessed April 5, 2026, https://www.ijsat.org/papers/2025/3/6974.pdf
+   13. Energy and carbon-aware distributed machine learning tasks scheduling scheme for the multi-renewable energy-based edge-cloud continuum, accessed April 5, 2026, https://www.stet-review.org/fr/articles/stet/full_html/2024/01/stet20240197/stet20240197.html
+   14. Cost and Carbon Optimization | Dynatrace Hub, accessed April 5, 2026, https://www.dynatrace.com/hub/detail/carbon-impact/
+   15. Carbon-Aware Cloud Workloads: Scheduling for a Greener Grid - Qodequay Technologies, accessed April 5, 2026, https://www.qodequay.com/carbon-aware-cloud-workloads-scheduling
+   16. New North America Data Models Released to WattTime API, accessed April 5, 2026, https://watttime.org/news-and-insights/new-north-america-data-models-released-to-watttime-api/
+   17. Introduction – API Reference - WattTime, accessed April 5, 2026, https://legacy-docs.watttime.org/
+   18. GreenScheduler/cats: CATS: the Climate-Aware Task ... - GitHub, accessed April 5, 2026, https://github.com/GreenScheduler/cats
+   19. Carbon Aware Computing, accessed April 5, 2026, https://www.carbon-aware-computing.com/
+   20. Simulating Dynamic Cloud Marketspaces: Modeling Spot Instance Behavior and Scheduling with CloudSim Plus - arXiv, accessed April 5, 2026, https://arxiv.org/html/2511.18137v1
+   21. Optimizing multi-objective task scheduling in fog computing with GA-PSO algorithm for big data application - Frontiers, accessed April 5, 2026, https://www.frontiersin.org/journals/big-data/articles/10.3389/fdata.2024.1358486/full
+   22. GA-PSO-MIN: A HYBRID HEURISTIC ALGORITHM FOR MULTI-OBJECTIVE JOB SCHEDULING IN CLOUD COMPUTING - Archives for Technical Sciences, accessed April 5, 2026, https://www.arhivzatehnickenauke.com/article/624/pdf
+   23. PGA: A New Hybrid PSO and GA Method for Task Scheduling with Deadline Constraints in Distributed Computing - MDPI, accessed April 5, 2026, https://www.mdpi.com/2227-7390/11/6/1548
+   24. GA-PSO-MIN: A HYBRID HEURISTIC ALGORITHM FOR MULTI-OBJECTIVE JOB SCHEDULING IN CLOUD COMPUTING | Archives for Technical Sciences, accessed April 5, 2026, https://www.arhivzatehnickenauke.com/article/624
+   25. Optimizing multi-objective task scheduling in fog computing with GA-PSO algorithm for big data application - PubMed, accessed April 5, 2026, https://pubmed.ncbi.nlm.nih.gov/38449564/
+   26. Carbon-Aware AI Control Plane for DevOps Automation: A Reference Architecture and Next-Generation Sustainability Framework - IEEE Xplore, accessed April 5, 2026, https://ieeexplore.ieee.org/iel8/6287639/11323511/11359186.pdf
+   27. GreenCourier: Carbon-Aware Scheduling for Serverless ... - arXiv, accessed April 5, 2026, https://arxiv.org/pdf/2310.20375
+   28. INFORMATICS Carbon-Aware Scheduling for Serverless Computing - mediaTUM, accessed April 5, 2026, https://mediatum.ub.tum.de/doc/1700659/1700659.pdf
+   29. Building a Carbon and Price-Aware Kubernetes Scheduler | by David Masselink | ITNEXT, accessed April 5, 2026, https://itnext.io/building-a-carbon-and-price-aware-kubernetes-scheduler-f305cd3df0f1
+   30. (PDF) Integrated Green Cloud Framework using Virtualization, Carbon-Aware Workload Migration, and Simulation for Sustainable Data Centers - ResearchGate, accessed April 5, 2026, https://www.researchgate.net/publication/399922358_Integrated_Green_Cloud_Framework_using_Virtualization_Carbon-Aware_Workload_Migration_and_Simulation_for_Sustainable_Data_Centers
+   31. CloudSim Plus | State-of-the-art Framework for Cloud Computing ..., accessed April 5, 2026, https://cloudsimplus.org/
+   32. CloudSim Plus: a Cloud Computing Simulation Framework Pursuing Software Engineering Principles for Improved Modularity, Extensibility and Correctness - IFIP Open Digital Library, accessed April 5, 2026, https://opendl.ifip-tc6.org/db/conf/im/im2017mini/047.pdf
+   33. VmAllocationPolicy (CloudSim Plus API 4.0.5 API) - javadoc.io, accessed April 5, 2026, https://www.javadoc.io/doc/org.cloudsimplus/cloudsim-plus/4.0.5/org/cloudbus/cloudsim/allocationpolicies/VmAllocationPolicy.html
+   34. Load Balancing CloudSim - java - Stack Overflow, accessed April 5, 2026, https://stackoverflow.com/questions/27211203/load-balancing-cloudsim
+   35. Data-driven Algorithm Selection for Carbon-Aware Scheduling - HotCarbon, accessed April 5, 2026, https://hotcarbon.org/assets/2024/pdf/hotcarbon24-final23.pdf
+   36. Energy and carbon-aware distributed machine learning tasks scheduling scheme for the multi-renewable energy-based edge-cloud continuum, accessed April 5, 2026, https://www.stet-review.org/articles/stet/full_html/2024/01/stet20240197/stet20240197.html
+   37. Carbon-Aware Temporal Data Transfer Scheduling Across Cloud ..., accessed April 5, 2026, https://par.nsf.gov/servlets/purl/10658025
+   38. How to Design a Multi-Cloud Architecture That Works! - EkasCloud, accessed April 5, 2026, https://www.ekascloud.com/our-blog/how-to-design-a-multicloud-architecture-that-works/3492
+   39. GEECO: Green Data Centers for Energy Optimization and Carbon Footprint Reduction, accessed April 5, 2026, https://www.mdpi.com/2071-1050/15/21/15249
+   40. Green Cloud Computing: Reducing Carbon Footprints in 2025 - Simpliaxis, accessed April 5, 2026, https://www.simpliaxis.com/resources/green-cloud-computing-carbon-footprint
